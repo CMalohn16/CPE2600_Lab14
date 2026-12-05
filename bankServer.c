@@ -1,39 +1,36 @@
 /**********************************************
-*  @file TCP bankServer.c
+*  @file bankServer.c
 *  @brief Server for bank accounts using TCP socket
 *  @author Charlie Malohn
 *  @date 12/3/2026
 *  @class CPE2600 - 121
 ***********************************************/  
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/socket.h>
-#include <netdb.h>
-#include <netinet/ip.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#include <unistd.h>
+#include "bankActions.h"
 
 // define some constants 
 #define LINE_LEN 256
 #define SERVER_HOST "localhost"
 #define SERVER_IP "127.0.0.1"
 #define BUFLEN 256
-#define SERVER_PORT 1234
-
-char line[BUFLEN];
-struct sockaddr_in server_addr, client_addr;
-int mysock, csock, r, len;
-unsigned int addrLen;
-
-void server_init();
 
 int main (void)
 {
+    struct sockaddr_in client_addr;
+    int mysock, csock, len;
+    unsigned int addrLen;
     char line[LINE_LEN];
-    server_init();
+
+    account accounts[MAX_ACCOUNTS];
+    for (int i = 0; i < MAX_ACCOUNTS; i++)
+    {
+        accounts[i].number = -1;
+        accounts[i].balance = 1000;
+    }
+    int activeAccount = -1;
+
+    server_init(&mysock);
+    
     while (1) //Try to accept a client request
     {
         printf("server: accepting new connection ...\n");
@@ -46,11 +43,12 @@ int main (void)
         printf("server accepted a client connection from \n");
         printf("Client: IP= %s port=%d \n", inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port));
 
+        char *accNumTok;
         char *cmdTok;
-        cmdTok = "temporary command\0";
+        cmdTok = "temporary command";
         char *argTok;
 
-        while(strcmp(cmdTok, "exit"))
+        while(cmdTok == NULL || strcmp(cmdTok, "exit"))
         {
             len = recvfrom(csock, line, LINE_LEN, 0, NULL, NULL);
             if (len == 0)
@@ -59,7 +57,12 @@ int main (void)
                 close(csock);
                 break;
             }
-            cmdTok = strtok(line, " \n");
+            accNumTok = strtok(line, " \n");
+            if (accNumTok)
+            {
+                accNumTok[strlen(accNumTok)] = '\0';
+            }
+            cmdTok = strtok(NULL, " \n");
             if (cmdTok)
             {
                 cmdTok[strlen(cmdTok)] = '\0';
@@ -71,42 +74,81 @@ int main (void)
             }
 
             //show the tokens
-            printf("Cmd: %s, Arg: %s\n", cmdTok, argTok);
+            //printf("Account: %s, Cmd: %s, Arg: %s\n", accNumTok, cmdTok, argTok);
+
+            char response[LINE_LEN];
+            strcpy(response, "Default response");
+            if (!strcmp(cmdTok, "accountNumber"))
+            {
+                activeAccount = switchAccount(atoi(accNumTok), accounts);
+                if (activeAccount == -1)
+                {
+                    sprintf(response, "Out of space. Only 5 accounts can be used per session");
+                }
+                else
+                {
+                    sprintf(response, "Successfully signed into account %d", activeAccount);
+                }
+            }
+            else if (!strcmp(cmdTok, "logout"))
+            {
+                sprintf(response, "Logging out of account %d", activeAccount);
+            }
+            else if (!strcmp(cmdTok, "deposit"))
+            {
+                double amount = deposit(activeAccount, accounts, atof(argTok));
+                if (amount == -1)
+                {
+                    sprintf(response, "Account not found");
+                }
+                else
+                {
+                    sprintf(response, "Successfully deposited $%.2f. New balance: $%.2f", 
+                        amount, 
+                        checkBalance(activeAccount, accounts));
+                }
+            }
+            else if (!strcmp(cmdTok, "withdrawal"))
+            {
+                double amount = withdraw(activeAccount, accounts, atof(argTok));
+                if (amount == -1)
+                {
+                    sprintf(response, "Account not found");
+                }
+                else if (amount == -2)
+                {
+                    sprintf(response, "Insufficient funds. Current balance: $%.2f", 
+                        checkBalance(activeAccount, accounts)
+                    );
+                }
+                else
+                {
+                    sprintf(response, "Successfully withdrew $%.2f. New balance: $%.2f", 
+                        amount, 
+                        checkBalance(activeAccount, accounts)
+                    );
+                }
+            }
+            else if (!strcmp(cmdTok, "balance"))
+            {
+                double amount = checkBalance(activeAccount, accounts);
+                if (amount == -1)
+                {
+                    sprintf(response, "Account not found");
+                }
+                else
+                {
+                    sprintf(response, "Current balance: $%.2f", 
+                        checkBalance(activeAccount, accounts)
+                    );
+                }
+            }
             // write back to client
-            len = sendto(csock, line, LINE_LEN, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
-            printf("server wrote %s\n", line);
+            len = sendto(csock, response, LINE_LEN, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
         }
         //Shut down and close socket
         shutdown(csock, SHUT_RDWR);
         close(csock);
         return 0;
     }
-}
-
-void server_init()
-{
-    printf("create stream socket\n");
-    mysock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    if (mysock < 0)
-    {
-        printf("socket call failed\n");
-        exit(1);
-    }
-    int opt = 1;
-    setsockopt(mysock, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
-    printf("fill server address with host IP and Port number\n");
-    server_addr.sin_family = AF_INET;
-    //inet_pton(AF_INET, SERVER_IP, &server_addr.sin_addr);
-    server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    server_addr.sin_port = htons(SERVER_PORT);
-    printf("bind the socket\n");
-    r = bind(mysock, (struct sockaddr*)&server_addr, sizeof(server_addr));
-    if (r<0)
-    {
-        perror("bind failed\n");
-        exit(1);
-    }
-    printf("server is listening  ...\n");
-    listen(mysock, 5); // queue length of 5
-    printf("server init done\n");
 }

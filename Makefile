@@ -1,7 +1,6 @@
 CC=gcc
 CFLAGS=-c -Wall -g
-LDFLAGS=-ljpeg
-SOURCES= bankClient.c bankServer.c
+SOURCES= bankClient.c bankServer.c bankActions.c
 OBJECTS=$(SOURCES:.c=.o)
 EXECUTABLES=server client
 
@@ -10,8 +9,8 @@ all: $(SOURCES) $(EXECUTABLES)
 # pull in dependency info for *existing* .o files
 -include $(OBJECTS:.o=.d)
 
-server: bankServer.o
-	$(CC) bankServer.o $(LDFLAGS) -o $@
+server: bankActions.o bankServer.o
+	$(CC) bankActions.o bankServer.o $(LDFLAGS) -o $@
 
 client: bankClient.o
 	$(CC) bankClient.o $(LDFLAGS) -o $@

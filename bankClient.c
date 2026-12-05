@@ -1,5 +1,5 @@
 /**********************************************
-*  @file TCP bankServer.c
+*  @file bankServer.c
 *  @brief Client interface for bank accounts using TCP socket
 *  @author Charlie Malohn
 *  @date 12/3/2026
@@ -16,6 +16,7 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <stdbool.h>
+
 // define some constants 
 #define LINE_LEN 256
 #define SERVER_HOST "localhost"
@@ -27,51 +28,67 @@ void client_init();
 
 int main (void)
 {
-    char input[LINE_LEN], ans[LINE_LEN];
+    char input[LINE_LEN], message[LINE_LEN + 10], ans[LINE_LEN];
     int sockInt = 0;
     int *sock = &sockInt;
     client_init(sock);
 
+    int accNum = 0;
     bool settingAccountNum = true;
-    while (settingAccountNum)
-    {
-        printf("Enter account number: ");
-        fgets(input, LINE_LEN, stdin);
-        int accNum = 0;
-        int *numptr = &accNum;
-        char *endptr;
-        *numptr = strtod(input, &endptr);
-        if (input == endptr)
-        {
-            printf("Invalid account number (must be an integer)\n");
-        }
-        else
-        {
-            settingAccountNum = false;
-            printf("Using account %d\n", accNum);
-
-            char accStr[LINE_LEN];
-            sprintf(accStr, "accountNumber %d", accNum);
-            write(*sock, accStr, LINE_LEN);
-            printf("client wrote %s\n", accStr);
-            read(*sock, ans, LINE_LEN);
-            printf("client read %s\n", ans);
-        }
-    }
 
     while (strcmp(input,"exit\n")) // processing loop
     {
-        printf("Enter command (withdrawal <amount>, deposit <amount>, balance, exit): ");
+        //Only runs if account number is not set
+        while (settingAccountNum)
+        {
+            printf("Enter account number: ");
+            fgets(input, LINE_LEN, stdin);
+            char *endptr;
+            accNum = strtod(input, &endptr);
+            if (input == endptr)
+            {
+                if (!strcmp(input, "exit\n"))
+                {
+                    write(*sock, "-1 exit\n", 9);
+                    return 0;
+                }
+                printf("Invalid account number (must be an integer)\n");
+            }
+            else
+            {
+                char accStr[LINE_LEN];
+                sprintf(accStr, "%d accountNumber", accNum);
+                write(*sock, accStr, LINE_LEN);
+                read(*sock, ans, LINE_LEN);
+                printf("%s\n", ans);
+                if (strcmp(ans, "Out of space. Only 5 accounts can be used per session"))
+                {
+                    settingAccountNum = false;
+                }
+                else
+                {
+                    printf("Enter 'exit' to quit the program and start a new session\n");
+                }
+            }
+        }
+
+        //Regular command parsing
+        printf("Enter command (withdrawal <amount>, deposit <amount>, balance, logout, exit): ");
         bzero(input, LINE_LEN);
         fgets(input, LINE_LEN, stdin);
-        write(*sock, input, LINE_LEN);
-        printf("client wrote %s\n", input);
+        sprintf(message, "%d %s", accNum, input);
+        write(*sock, message, LINE_LEN);
         read(*sock, ans, LINE_LEN);
-        printf("client read %s\n", ans);
+        printf("%s\n", ans);
+        if (strstr(ans, "Logging out of account"))
+        {
+            settingAccountNum = true;
+        }
     }
     
     return 0;
 }
+
 
 void client_init(int *sock)
 {
@@ -97,5 +114,5 @@ void client_init(int *sock)
         perror("Failed to connect to server");
         exit(1);
     }
-    printf("Successfully connected to server\n");    
+    printf("Successfully connected to server\n\n");    
 }

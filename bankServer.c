@@ -80,6 +80,8 @@ int main (void)
             //show the tokens
             //printf("Account: %s, Cmd: %s, Arg: %s\n", accNumTok, cmdTok, argTok);
 
+            activeAccount = atoi(accNumTok);
+
             char response[LINE_LEN];
             strcpy(response, "Unknown Command");
             if (!strcmp(cmdTok, "accountNumber"))

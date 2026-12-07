@@ -43,53 +43,42 @@ int switchAccount(int accNum, account *accounts)
     return -1;
 }
 
-// -1 account not found
-double deposit(int accNum, account *accounts, double amount)
-{
+int getAccount(int accNum, account *accounts, account **foundAddr) {
     for (int i = 0; i < MAX_ACCOUNTS; i++)
     {
         if (accounts[i].number == accNum)
         {
-            accounts[i].balance += amount;
-            return amount;
+            (*foundAddr) = (accounts + i);
+            return 0;
         }
     }
-    return -1;
+    return 1;
 }
 
-// -1 account not found
-// -2 insufficient funds
-double withdraw(int accNum, account *accounts, double amount)
+int deposit(account *acc, double amount)
 {
-    for (int i = 0; i < MAX_ACCOUNTS; i++)
-    {
-        if (accounts[i].number == accNum)
-        {
-            if (accounts[i].balance >= amount)
-            {
-                accounts[i].balance -= amount;
-                return amount;
-            }
-            else
-            {
-                return -2;
-            }
-        }
-    }
-    return -1;
+    acc->balance += amount;
+    return 0;
 }
 
-// -1 account not found
-double checkBalance(int accNum, account *accounts)
+// 1 insufficient funds
+int withdraw(account *acc, double amount)
 {
-    for (int i = 0; i < MAX_ACCOUNTS; i++)
+    if (acc->balance >= amount)
     {
-        if (accounts[i].number == accNum)
-        {
-            return accounts[i].balance;
-        }
+        acc->balance -= amount;
+        return 0;
     }
-    return -1;
+    else
+    {
+        return 1;
+    }
+
+}
+
+double checkBalance(account *acc)
+{
+    return acc->balance;
 }
 
 /**

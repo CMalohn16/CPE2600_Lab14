@@ -39,6 +39,7 @@ int main (void)
     while (strcmp(input,"exit\n")) // processing loop
     {
         //Only runs if account number is not set
+        //Runs until a valid account it sent
         while (settingAccountNum)
         {
             printf("Enter account number: ");
@@ -72,7 +73,7 @@ int main (void)
             }
         }
 
-        //Regular command parsing
+        //Regular commands
         printf("Enter command (withdrawal <amount>, deposit <amount>, balance, logout, exit): ");
         bzero(input, LINE_LEN);
         fgets(input, LINE_LEN, stdin);

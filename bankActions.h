@@ -15,7 +15,8 @@
 
 void server_init(int *sock);
 int switchAccount(int accNum, account *accounts);
-double deposit(int accNum, account *accounts, double amount);
-double withdraw(int accNum, account *accounts, double amount);
-double checkBalance(int accNum, account *accounts);
+int getAccount(int accNum, account *accounts, account **foundAddr);
+int deposit(account *acc, double amount);
+int withdraw(account *acc, double amount);
+double checkBalance(account *acc);
 void formatTime(char *buffer, int buf_size);

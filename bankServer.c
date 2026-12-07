@@ -31,7 +31,8 @@ int main (void)
         accounts[i].number = -1;
         accounts[i].balance = 1000;
     }
-    int activeAccount = -1;
+    int activeAccountNum = -1;
+    account *activeAccount = accounts;
 
     server_init(&mysock);
     
@@ -54,13 +55,13 @@ int main (void)
 
         while(cmdTok == NULL || strcmp(cmdTok, "exit"))
         {
+            //Receive from client
             len = recvfrom(csock, line, LINE_LEN, 0, NULL, NULL);
             if (len == 0)
             {
-                printf("server client died, server loops\n");
-                close(csock);
                 break;
             }
+            //Get tokens
             accNumTok = strtok(line, " \n");
             if (accNumTok)
             {
@@ -79,26 +80,39 @@ int main (void)
 
             //show the tokens
             //printf("Account: %s, Cmd: %s, Arg: %s\n", accNumTok, cmdTok, argTok);
-
-            activeAccount = atoi(accNumTok);
+            
 
             char response[LINE_LEN];
-            strcpy(response, "Unknown Command");
+            activeAccountNum = atoi(accNumTok);
+
+            //Add account to list if needed
             if (!strcmp(cmdTok, "accountNumber"))
             {
-                activeAccount = switchAccount(atoi(accNumTok), accounts);
-                if (activeAccount == -1)
+                activeAccountNum = switchAccount(activeAccountNum, accounts);
+                if (activeAccountNum == -1)
                 {
                     sprintf(response, "Out of space. Only 5 accounts can be used per session");
                 }
                 else
                 {
-                    sprintf(response, "Successfully signed into account %d", activeAccount);
+                    sprintf(response, "Successfully signed into account %d", activeAccountNum);
                 }
             }
-            else if (!strcmp(cmdTok, "logout"))
+            //Ensure account exists
+            else if (getAccount(activeAccountNum, accounts, &activeAccount) == 1)
             {
-                sprintf(response, "Logging out of account %d", activeAccount);
+                strcpy(response, "Unable to find account");
+                strcpy(cmdTok, "AccountError");
+            }
+            else
+            {
+                //Default Response
+                strcpy(response, "Unknown Command");
+            }
+
+            if (!strcmp(cmdTok, "logout"))
+            {
+                sprintf(response, "Logging out of account %d", activeAccountNum);
             }
             else if (!strcmp(cmdTok, "exit"))
             {
@@ -113,26 +127,22 @@ int main (void)
                 }
                 else
                 {
-                    amount = deposit(activeAccount, accounts, atof(argTok));
+                    amount = atof(argTok);
                 }
-                if (amount == -1)
-                {
-                    sprintf(response, "Account not found");
-                }
-                else
+                if (deposit(activeAccount, amount) == 0)
                 {
                     sprintf(response, "Successfully deposited $%.2f. New balance: $%.2f", 
                         amount, 
-                        checkBalance(activeAccount, accounts));
+                        checkBalance(activeAccount));
 
                     char timeBuf[TIME_LEN];
                     formatTime(timeBuf, TIME_LEN);
                     fprintf(log_fd, "%s", timeBuf);
 
                     fprintf(log_fd, " - Account: %d; Successful Deposit of $%.2f; New Balance: $%.2f\n",
-                        activeAccount, 
+                        activeAccountNum, 
                         amount, 
-                        checkBalance(activeAccount, accounts));
+                        checkBalance(activeAccount));
 
                 }
             }
@@ -145,23 +155,19 @@ int main (void)
                 }
                 else
                 {
-                    amount = withdraw(activeAccount, accounts, atof(argTok));
+                    amount = atof(argTok);
                 }
-                if (amount == -1)
-                {
-                    sprintf(response, "Account not found");
-                }
-                else if (amount == -2)
+                if (withdraw(activeAccount, amount) == 1)
                 {
                     sprintf(response, "Insufficient funds. Current balance: $%.2f", 
-                        checkBalance(activeAccount, accounts)
+                        checkBalance(activeAccount)
                     );
                 }
                 else
                 {
                     sprintf(response, "Successfully withdrew $%.2f. New balance: $%.2f", 
                         amount, 
-                        checkBalance(activeAccount, accounts)
+                        checkBalance(activeAccount)
                     );
 
                     char timeBuf[TIME_LEN];
@@ -169,24 +175,16 @@ int main (void)
                     fprintf(log_fd, "%s", timeBuf);
 
                     fprintf(log_fd, " - Account: %d; Successful Withdrawal of $%.2f; New Balance: $%.2f\n",
-                        activeAccount, 
+                        activeAccountNum, 
                         amount, 
-                        checkBalance(activeAccount, accounts));
+                        checkBalance(activeAccount));
                 }
             }
             else if (!strcmp(cmdTok, "balance"))
             {
-                double amount = checkBalance(activeAccount, accounts);
-                if (amount == -1)
-                {
-                    sprintf(response, "Account not found");
-                }
-                else
-                {
-                    sprintf(response, "Current balance: $%.2f", 
-                        checkBalance(activeAccount, accounts)
-                    );
-                }
+                sprintf(response, "Current balance: $%.2f", 
+                    checkBalance(activeAccount)
+                );
             }
             // write back to client
             len = sendto(csock, response, LINE_LEN, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));

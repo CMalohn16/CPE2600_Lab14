@@ -1,6 +1,10 @@
-Sun Dec  6 20:57:19 2026
- - Account: 123; Successful Deposit of $1000.00; New Balance: $2000.00
-Sun Dec  6 20:57:54 2026
- - Account: 123; Successful Withdrawal of $111.00; New Balance: $1889.00
-Sun Dec  6 20:58:05 2026
- - Account: 3; Successful Deposit of $200000000.00; New Balance: $200001000.00
+Sun Dec  6 22:06:34 2026
+ - Account: 1; Successful Withdrawal of $500.00; New Balance: $500.00
+Sun Dec  6 22:06:42 2026
+ - Account: 1; Successful Deposit of $1.00; New Balance: $501.00
+Sun Dec  6 22:06:51 2026
+ - Account: 34; Successful Deposit of $2000000.00; New Balance: $2001000.00
+Sun Dec  6 22:07:01 2026
+ - Account: 3; Successful Withdrawal of $0.99; New Balance: $999.01
+Sun Dec  6 22:07:07 2026
+ - Account: 1; Successful Deposit of $3000.00; New Balance: $3501.00

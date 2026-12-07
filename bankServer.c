@@ -13,6 +13,7 @@
 #define SERVER_HOST "localhost"
 #define SERVER_IP "127.0.0.1"
 #define BUFLEN 256
+#define TIME_LEN 100
 
 int main (void)
 {
@@ -20,6 +21,9 @@ int main (void)
     int mysock, csock, len;
     unsigned int addrLen;
     char line[LINE_LEN];
+
+    FILE *log_fd;
+    log_fd = fopen("bankLog.log", "w");
 
     account accounts[MAX_ACCOUNTS];
     for (int i = 0; i < MAX_ACCOUNTS; i++)
@@ -77,7 +81,7 @@ int main (void)
             //printf("Account: %s, Cmd: %s, Arg: %s\n", accNumTok, cmdTok, argTok);
 
             char response[LINE_LEN];
-            strcpy(response, "Default response");
+            strcpy(response, "Unknown Command");
             if (!strcmp(cmdTok, "accountNumber"))
             {
                 activeAccount = switchAccount(atoi(accNumTok), accounts);
@@ -94,9 +98,21 @@ int main (void)
             {
                 sprintf(response, "Logging out of account %d", activeAccount);
             }
+            else if (!strcmp(cmdTok, "exit"))
+            {
+                sprintf(response, "Exiting...");
+            }
             else if (!strcmp(cmdTok, "deposit"))
             {
-                double amount = deposit(activeAccount, accounts, atof(argTok));
+                double amount;
+                if (!argTok)
+                {
+                    amount = 0;
+                }
+                else
+                {
+                    amount = deposit(activeAccount, accounts, atof(argTok));
+                }
                 if (amount == -1)
                 {
                     sprintf(response, "Account not found");
@@ -106,11 +122,29 @@ int main (void)
                     sprintf(response, "Successfully deposited $%.2f. New balance: $%.2f", 
                         amount, 
                         checkBalance(activeAccount, accounts));
+
+                    char timeBuf[TIME_LEN];
+                    formatTime(timeBuf, TIME_LEN);
+                    fprintf(log_fd, "%s", timeBuf);
+
+                    fprintf(log_fd, " - Account: %d; Successful Deposit of $%.2f; New Balance: $%.2f\n",
+                        activeAccount, 
+                        amount, 
+                        checkBalance(activeAccount, accounts));
+
                 }
             }
             else if (!strcmp(cmdTok, "withdrawal"))
             {
-                double amount = withdraw(activeAccount, accounts, atof(argTok));
+                double amount;
+                if (!argTok)
+                {
+                    amount = 0;
+                }
+                else
+                {
+                    amount = withdraw(activeAccount, accounts, atof(argTok));
+                }
                 if (amount == -1)
                 {
                     sprintf(response, "Account not found");
@@ -127,6 +161,15 @@ int main (void)
                         amount, 
                         checkBalance(activeAccount, accounts)
                     );
+
+                    char timeBuf[TIME_LEN];
+                    formatTime(timeBuf, TIME_LEN);
+                    fprintf(log_fd, "%s", timeBuf);
+
+                    fprintf(log_fd, " - Account: %d; Successful Withdrawal of $%.2f; New Balance: $%.2f\n",
+                        activeAccount, 
+                        amount, 
+                        checkBalance(activeAccount, accounts));
                 }
             }
             else if (!strcmp(cmdTok, "balance"))
@@ -149,6 +192,10 @@ int main (void)
         //Shut down and close socket
         shutdown(csock, SHUT_RDWR);
         close(csock);
+
+        //Close log file
+        fclose(log_fd);
+
         return 0;
     }
 }

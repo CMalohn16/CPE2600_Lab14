@@ -91,3 +91,20 @@ double checkBalance(int accNum, account *accounts)
     }
     return -1;
 }
+
+/**
+* @brief Converts timespec into a readable string
+* @param timespec Time to convert
+* @param buffer String to store the result 
+* @param buf_size Size of result buffer
+*/
+void formatTime(char *buffer, int buf_size) {
+    struct timespec ts;
+    struct tm *timeinfo;
+    // Get current time
+    clock_gettime(CLOCK_REALTIME, &ts);
+    time_t seconds = ts.tv_sec;
+    // Convert to local time
+    timeinfo = localtime(&seconds);
+    strcpy(buffer, asctime(timeinfo));
+}

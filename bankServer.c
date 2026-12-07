@@ -53,7 +53,7 @@ int main (void)
         cmdTok = "temporary command";
         char *argTok;
 
-        while(cmdTok == NULL || strcmp(cmdTok, "exit"))
+        while(strcmp(cmdTok, "exit"))
         {
             //Receive from client
             len = recvfrom(csock, line, LINE_LEN, 0, NULL, NULL);
@@ -71,6 +71,10 @@ int main (void)
             if (cmdTok)
             {
                 cmdTok[strlen(cmdTok)] = '\0';
+            }
+            else
+            {
+                cmdTok = "NoCommand";
             }
             argTok = strtok(NULL, " \n");
             if (argTok)
@@ -109,7 +113,7 @@ int main (void)
                 //Default Response
                 strcpy(response, "Unknown Command");
             }
-
+            
             if (!strcmp(cmdTok, "logout"))
             {
                 sprintf(response, "Logging out of account %d", activeAccountNum);
